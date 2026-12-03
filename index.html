@@ -1,0 +1,307 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>The Sorting Bloom</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Cinzel:wght@500;700&display=swap">
+<style>
+:root{--bg:#0c0915;--bg2:#231938;--card:#151020;--ink:#f2e7d2;--mut:#aca08b;--gold:#d9ae52;--line:#5b4822;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+@media (prefers-color-scheme:light){:root:not([data-theme="dark"]){--bg:#f4e9d3;--bg2:#fff7e4;--card:#fcf3de;--ink:#2b1f12;--mut:#716147;--gold:#8a6a1f;--line:#c9ab63}}
+:root[data-theme="light"]{--bg:#f4e9d3;--bg2:#fff7e4;--card:#fcf3de;--ink:#2b1f12;--mut:#716147;--gold:#8a6a1f;--line:#c9ab63}
+*{box-sizing:border-box}
+html,body{margin:0;overflow-x:hidden}
+body{background:var(--bg) radial-gradient(circle at 50% -10%,var(--bg2) 0,var(--bg) 65%) fixed;color:var(--ink);font-family:Georgia,'Times New Roman',serif;line-height:1.5;min-height:100vh;position:relative}
+.threads-bg{position:fixed;inset:0;pointer-events:none;z-index:0;overflow:hidden}
+.drift{position:absolute;border-radius:999px;opacity:.22;filter:blur(.3px);animation:floatThread linear infinite}
+.petal-rain{position:fixed;inset:0;pointer-events:none;z-index:40;overflow:hidden}
+.falling-leaf{position:absolute;top:-60px;opacity:0;animation:leafFall linear forwards}
+main{position:relative;z-index:2;max-width:660px;margin:0 auto;padding:30px 18px 56px;text-align:center}
+h1,h2,.cz{font-family:'Cinzel',Georgia,serif;letter-spacing:.06em}
+h1{font-size:32px;margin:6px 0 4px;color:var(--gold);font-weight:700}
+.orn{color:var(--gold);letter-spacing:.5em;margin:0 0 10px;font-size:14px}
+p{margin:0 0 14px}.mut{color:var(--mut)}
+.card{background:color-mix(in srgb,var(--card) 92%,transparent);border:1px solid var(--line);border-radius:10px;padding:26px 20px;margin-top:20px;box-shadow:0 0 42px rgba(217,174,82,.09);animation:fadeUp .6s ease both;backdrop-filter:blur(6px)}
+.tag{font-family:'Cinzel',Georgia,serif;font-size:12px;letter-spacing:.2em;text-transform:uppercase;color:var(--gold);margin:0 0 8px}
+input{width:100%;padding:12px;font:inherit;font-size:20px;text-align:center;background:transparent;color:var(--ink);border:0;border-bottom:2px solid var(--gold);outline:0}
+.btn{font:inherit;font-family:'Cinzel',Georgia,serif;letter-spacing:.14em;cursor:pointer;background:transparent;color:var(--gold);border:1px solid var(--gold);padding:12px 28px;margin-top:22px;transition:.25s;border-radius:4px}
+.btn:hover:not(:disabled){background:var(--gold);color:var(--bg)}.btn:disabled{opacity:.35;cursor:default}
+.q{font-size:21px;margin:4px 0 14px}
+.opt{display:block;width:100%;text-align:left;font:inherit;cursor:pointer;color:var(--ink);background:transparent;border:1px solid var(--line);border-radius:6px;padding:12px 15px;margin-top:10px;transition:.25s;animation:fadeUp .45s ease both}
+.opt:hover,.opt.on{border-color:var(--gold);box-shadow:0 0 18px rgba(217,174,82,.32);transform:translateY(-2px);background:rgba(217,174,82,.09)}
+.bar{height:3px;background:var(--line);margin-bottom:18px;border-radius:99px;overflow:hidden}.bar i{display:block;height:100%;background:var(--gold);transition:width .4s}
+
+.res{display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:18px;margin-top:14px;align-items:stretch}
+.compare-slot{animation:slotReveal .85s cubic-bezier(.22,1,.36,1) both}
+.compare-slot:nth-child(2){animation-delay:.25s}
+.pick{padding:16px 10px 20px;text-align:center;overflow:hidden;border-radius:12px;position:relative;transition:transform .35s ease,box-shadow .35s ease}
+.pick:hover{transform:translateY(-4px)}
+.pick.duet-glow{animation:auraPulse 3.2s ease-in-out infinite}
+.pick svg{width:100%;max-width:320px;height:auto;display:block;margin:0 auto;overflow:visible}
+.res .pick svg{max-width:265px}
+.pick h2{margin:6px 0 4px;font-size:23px}
+.pick small{color:var(--mut);display:block}
+.just-because{display:inline-block;margin-top:10px;font-family:'Cinzel',Georgia,serif;font-size:11px;letter-spacing:.18em;text-transform:uppercase;color:var(--gold);opacity:.9;animation:fadeUp .9s ease .5s both}
+.vs-bridge{margin:14px auto 2px;font-family:'Cinzel',Georgia,serif;font-size:13px;letter-spacing:.22em;color:var(--gold);display:flex;align-items:center;justify-content:center;gap:10px}
+.vs-bridge span.thread-dash{flex:1;max-width:90px;height:1px;border-top:1px dashed var(--gold);opacity:.65}
+
+.sw{display:inline-block;width:14px;height:14px;border-radius:50%;vertical-align:-2px;margin-right:6px}
+.think{font-family:'Cinzel',Georgia,serif;font-size:19px;color:var(--gold);margin:60px 0;animation:pulse 1.5s ease-in-out infinite}
+.fl{transform-box:view-box;transform-origin:100px 240px;animation:sway 5.5s ease-in-out 2.5s infinite}
+.thread-line{stroke-dasharray:260;stroke-dashoffset:260;animation:weave 1.3s ease-out forwards}
+.p,.ct{transform-box:view-box;transform-origin:100px 100px;transform:scale(.15);opacity:0;animation:stitchIn 1.05s cubic-bezier(.34,1.56,.64,1) forwards}
+.lf{transform-box:view-box;transform-origin:center;transform:scale(0);opacity:0;animation:pop .85s cubic-bezier(.34,1.56,.64,1) forwards}
+.sp{transform-box:fill-box;transform-origin:center;opacity:0;animation:rise 3.6s ease-out infinite}
+@keyframes fadeUp{from{opacity:0;transform:translateY(12px)}to{opacity:1;transform:none}}
+@keyframes slotReveal{from{opacity:0;transform:translateY(18px) scale(.96)}to{opacity:1;transform:none}}
+@keyframes auraPulse{0%,100%{box-shadow:0 0 14px rgba(217,174,82,.14)}50%{box-shadow:0 0 28px rgba(217,174,82,.36)}}
+@keyframes pulse{50%{opacity:.4}}
+@keyframes weave{to{stroke-dashoffset:0}}
+@keyframes stitchIn{0%{transform:scale(.15) rotate(-28deg);opacity:0}55%{opacity:.95}100%{transform:scale(1) rotate(0);opacity:1}}
+@keyframes pop{to{transform:scale(1);opacity:1}}
+@keyframes sway{0%,100%{transform:rotate(-2.2deg)}50%{transform:rotate(2.2deg)}}
+@keyframes rise{0%{transform:translateY(0) scale(.35);opacity:0}30%{opacity:.85}100%{transform:translateY(-115px) scale(1.05);opacity:0}}
+@keyframes floatThread{0%{transform:translate3d(0,105vh,0) rotate(0deg);opacity:0}15%{opacity:.28}85%{opacity:.25}100%{transform:translate3d(45px,-15vh,0) rotate(22deg);opacity:0}}
+@keyframes leafFall{
+  0%{transform:translate3d(0,-40px,0) rotate(0deg) scale(.85);opacity:0}
+  12%{opacity:.82}
+  50%{transform:translate3d(var(--sway-x,40px),52vh,0) rotate(165deg) scale(1)}
+  88%{opacity:.75}
+  100%{transform:translate3d(calc(var(--sway-x,40px) * -0.5),108vh,0) rotate(330deg) scale(.9);opacity:0}
+}
+@media (prefers-reduced-motion:reduce){*{animation-duration:.01s!important;animation-delay:0s!important;animation-iteration-count:1!important}}
+</style>
+</head>
+<body>
+<div class="threads-bg" id="bgThreads" aria-hidden="true"></div>
+<div class="petal-rain" id="petalRain" aria-hidden="true"></div>
+<main>
+<p class="orn">✦ ✦ ✦</p>
+<h1>The Sorting Bloom</h1>
+<div id="app"></div>
+</main>
+<script>
+// ====== EDIT THIS: Vaishnavi’s picks for people she knows (lowercase names). flower = any key from FL below ======
+var PEOPLE={
+ "payo":{flower:"orchid"},
+ "saanika":{flower:"hydrangea"},
+ "samiksha":{flower:"dahlia"},
+ "ishaan":{flower:"chrysa"},
+ "rudra":{flower:"daisy"},
+ "harsh":{flower:"bluebell"},
+ "malhar":{flower:"gardenia"},
+ "kreeshaa":{flower:"rose"},
+ "mannan":{flower:"fmn"},
+ "manish":{flower:"poppy"},
+ "darshan":{flower:"carnation"}
+};
+// ==========================================================================================================
+// key:[name, main hex, colour name, description]
+var FL={
+rose:["Red Rose","#B5143F","Deep crimson","Passionate, loyal and a little dramatic. You love with your whole chest."],
+poppy:["Poppy","#D7261E","Poppy red","Bold, bright and unforgettable. Here for a good time and a deep one."],
+tulip:["Red Tulip","#E63946","Cherry red","You say the loving thing out loud. Straightforward, warm, zero games."],
+hibiscus:["Hibiscus","#E0245E","Hot rose","Fiery and elegant at once. Striking and impossible to ignore."],
+dahlia:["Dahlia","#9E1B3F","Wine","Layered like a good story. Elegant, dignified and built to stand out."],
+lotus:["Lotus","#D6709A","Blush pink","Soft but unbreakable. You rise above the mud and still look good."],
+peony:["Peony","#D9689A","Peony pink","Big feelings, big presence. Romantic, generous and lush."],
+cherry:["Cherry Blossom","#F6B6C9","Sakura pink","Beautiful and brief. You teach people to notice the good moments."],
+carnation:["Carnation","#DD6C97","Rosy pink","Grateful and affectionate. You make people feel admired."],
+camellia:["Camellia","#D4527E","Camellia rose","Quiet perfection. Devoted, graceful and gently confident."],
+sunflower:["Sunflower","#F5B800","Sunshine gold","Pure sunshine. Warm, loyal and always facing the light."],
+marigold:["Marigold","#F08A00","Marigold orange","Festive, fearless and glowing. You bring auspicious chaos."],
+daffodil:["Daffodil","#F6D12A","Buttercup yellow","Hope in person. You turn up right after the long winter."],
+yrose:["Yellow Rose","#EDBD14","Honey yellow","Friendship, personified. Cheerful, dependable and easy to love."],
+chrysa:["Chrysanthemum","#E8A317","Amber","Layered, patient and long-lasting. Deep thoughts, lasting loyalty."],
+lavender:["Lavender","#8A6FD1","Twilight violet","Calm and quietly strong. People exhale when you walk in."],
+iris:["Iris","#5B3FA8","Royal indigo","Wise, faithful and a bit theatrical. You carry messages and meaning."],
+orchid:["Orchid","#7A52B8","Orchid purple","Rare, curious and one of a kind. You do it your way and it works."],
+lilac:["Lilac","#C79AE0","Soft lilac","Sweet, youthful and nostalgic. First-love energy."],
+wisteria:["Wisteria","#9B7FD9","Wisteria violet","Patient, enduring and dreamy. Devotion that cascades."],
+hydrangea:["Hydrangea","#5E8FE0","Hydrangea blue","Heartfelt and ever-changing. You feel deeply and show every shade."],
+fmn:["Forget-me-not","#5BA4E6","Forget-me-not blue","Tender and unforgettable. You remember everyone and they remember you."],
+bluebell:["Bluebell","#4F6FD1","Bluebell","Humble and constant. Magic hiding in plain sight."],
+cornflower:["Cornflower","#2F63C9","Cornflower blue","Hopeful, delicate and wildly independent."],
+daisy:["Daisy","#6BB6E3","Sky and cloud","Honest, playful and easy to be around. You make life feel simple."],
+jasmine:["Jasmine","#CFC6B4","Moonlit white","Graceful, sweet-smelling and magnetic. You leave a trail."],
+wlily:["White Lily","#D8C8D4","Pearl white","Pure and calm. Comfort and fresh starts in one."],
+lov:["Lily of the Valley","#CFC8B0","Ivory","Small, sweet and full of returning happiness."],
+gardenia:["Gardenia","#D9CDB0","Cream","Secretive, elegant and perfumed with mystery."],
+magnolia:["Magnolia","#D6C4B0","Soft ivory","Dignified and ancient. You’ve weathered storms and still bloom."]
+};
+// colour family -> flowers by personality slot (0 fiery, 1 gentle, 2 sunny, 3 mysterious, 4 loyal, 5 dramatic)
+var G={red:["rose","poppy","tulip","dahlia","hibiscus"],pink:["peony","lotus","carnation","camellia","cherry"],yellow:["marigold","daffodil","sunflower","chrysa","yrose"],purple:["orchid","lavender","lilac","iris","wisteria"],blue:["cornflower","fmn","hydrangea","bluebell"],white:["magnolia","lov","daisy","jasmine","gardenia","wlily"]};
+// drawing templates: r=radial, o=rosette, f=fan, s=spike, c=cluster
+var TPL={
+rose:["o",5,1,"#8E0F32","#B5143F","#D12A55","#E8517A","#F27A9B"],peony:["o",6,1.1,"#C2477A","#D9689A","#E88AB3","#F3A9C8","#FBCFE0"],
+camellia:["o",5,.95,"#B8325F","#D4527E","#E57A9E","#F29DB9","#FAC4D3"],carnation:["o",8,.6,"#C94B7E","#DD6C97","#EA8DB0","#F4AFC9","#FBD0DF"],
+dahlia:["o",8,.55,"#7A0F2E","#9E1B3F","#C2264F","#DE4A72","#F07C9A"],marigold:["o",9,.5,"#D96F00","#F08A00","#FFA81F","#FFC13D","#FFD866"],
+yrose:["o",5,1,"#D9A400","#EDBD14","#F6CF3D","#FADE6E","#FFEDA0"],gardenia:["o",6,.9,"#E9E2D2","#F2EDE0","#F8F4EA","#FFFBF2","#FFFFFF"],
+poppy:["r",4,40,54,"#D7261E","#EE4A3A",11,"#2A1A1A"],hibiscus:["r",5,30,56,"#E0245E","#F2507F",7,"#7A0F2E"],
+cherry:["r",5,24,46,"#F6B6C9","#FBD3E0",7,"#E0709A"],sunflower:["r",18,7,62,"#F5B800","#FFD23F",22,"#5B3A1A",1],
+daffodil:["r",6,16,56,"#F6D12A","#FBE46A",14,"#F0902A"],chrysa:["r",24,5,58,"#E8A317","#F6C444",10,"#B5750C"],
+iris:["r",3,30,56,"#5B3FA8","#8A6FD1",8,"#F2D14C"],orchid:["r",5,30,58,"#7A52B8","#C9A0E8",11,"#F2D14C"],
+cornflower:["r",14,7,46,"#2F63C9","#5B8BE0",12,"#3A2A6B"],fmn:["r",5,19,40,"#5BA4E6","#8CC2F2",8,"#F7D154"],
+daisy:["r",16,9,60,"#FFFFFF","#DCEFFA",17,"#F2B705"],jasmine:["r",6,9,50,"#FFFFFF","#F3EEE6",6,"#F2D14C"],
+wlily:["r",6,15,62,"#FFFFFF","#F6E9F1",7,"#F08A2A"],
+lotus:["f",75,20,62,"#E8A0BF","#D6709A","#F4B6CE","#F7D154"],tulip:["f",25,26,60,"#C8102E","#E63946","#F26A74",0],
+magnolia:["f",60,26,58,"#F4EDE4","#E9DDD0","#FFFFFF","#F2D14C"],
+lavender:["s","#8A6FD1","#A78BE6","#6F52B8"],wisteria:["s","#9B7FD9","#B79CEB","#7E63C4"],lilac:["s","#C79AE0","#D9B3EC","#B07CCC"],
+bluebell:["s","#4F6FD1","#6E8CE6","#3C58B0"],lov:["s","#FFFFFF","#F6F3EC","#EDE8DC"],hydrangea:["c","#5E8FE0","#7FA8EE","#4A77CC"]
+};
+var QS=[
+["Your friend turns up crying at 2 a.m. What’s your move?",[["Confront whoever hurt him/her. My shoes are already on.",0],["Blanket, snacks, zero questions. Hug mode: on.",1],["Tell the worst joke I know until she/he laugh-cries instead.",2],["Ask quiet, slightly scary-deep questions until she/he finds his/her own answer.",3],["Make a five-step plan. Colour-coded. Laminated.",4],["Hand over tissues, sigh dramatically, and cry along for solidarity.",5]]],
+["Plot twist: she/he is back AGAIN, same problem, after you did literally everything. Now what?",[["Reheat the chai. Round two. I’m listening.",1],["Gently but firmly: “You can’t keep re-reading the same page, my friend.”",4],["Full sports-coach pep talk. Whistle included.",2],["Suddenly have urgent plans with my wifi.",3],["Go fix the problem myself, with extra anger.",0],["Stare at the ceiling, whisper “why me”, then show up anyway.",5]]],
+["At a group hangout, you’re most likely…",[["Sulking in a corner because the plan changed.",3],["Rolling my eyes so hard I can see my brain.",0],["Handing out snacks and fixing the mood.",2],["Being the quiet peacekeeper who rescues every awkward silence.",1],["The project manager nobody asked for but everybody needs.",4],["The chaos gremlin who starts a debate at dinner.",5]]],
+["Which Hogwarts house would the hat put you in?",[["Gryffindor 🦁",0],["Hufflepuff 🦡",1],["Ravenclaw 🦅",3],["Slytherin 🐍",5],["I haven’t watched Harry Potter, it’s childish (I'm retarded)",2]]],
+["What is your favourite sitcom?",[["Friends",1],["Big Bang Theory",4],["Seinfeld",3],["The Office",5],["Modern Family",2],["Brooklyn 99",2],["Schitt's Creek",1],["The Middle",4],["How I Met Your Mother",5],["Derry Girls",5],["New Girl",2],["other (Oof niche taste? were you not loved as a child?)",3]]],
+["Which movie genre do you reach for first?",[["Thrillers & psychological mind-benders",3],["Rom-coms & feel-good comfort",1],["Action, sci-fi & high-stakes adventure",0],["Comedy & chaotic ensemble pieces",2],["Drama & character studies",4],["Horror & weird cult classics",5]]],
+["What are your thoughts about anime?",[["One of the best creations of human kind after alcohol",5],["It's just cartoons (i have no taste)",4]]],
+["If you were in a horror movie, in what sequence will you die?",[["First to die—I went to investigate a weird noise alone.",5],["Early victim—I tripped running away or tried to be too logical.",4],["Mid-movie—I split up from the group to 'check something real quick'.",2],["Late-game—I survived way longer than expected by hiding in plain sight.",1],["Final girl/guy energy—I actually fight back and outsmart the threat.",0],["I don't die—I somehow befriend or confuse the monster.",3]]],
+["Are you Team Cap or Team Iron Man?",[["Team Cap",1],["Team Iron Man",0],["Neither—I'm watching the chaos unfold with popcorn.",5]]],
+["Ask the person you like LEAST to describe you in one line. She/he would say…",[["Intense. Scary. Overreacts.",0],["Cold, weird, impossible to read.",3],["Loud. Too much. Never stops talking.",2],["Too nice. A doormat with a smile.",1],["Stubborn like a rock that learned to talk.",4],["Dramatic. Main character syndrome.",5]]],
+["Now ask the person who likes YOU the least. His/her grudging review:",[["Annoyingly confident.",0],["Annoyingly calm.",1],["Annoyingly cheerful.",2],["Annoyingly mysterious.",3],["Annoyingly dependable.",4],["Annoyingly unpredictable.",5]]],
+["Pick the colours that feel like your soul’s wardrobe.",[["Reds, wines and rust","red"],["Pinks and blush","pink"],["Yellows and oranges","yellow"],["Purples and violets","purple"],["Blues and teals","blue"],["Whites and creams","white"]],"g"],
+["Your playlist right now is mostly…",[["Loud rock and gym anthems that make me feel invincible.",0],["Soft acoustic and lo-fi. Rainy window energy.",1],["Pop bops and K-pop. Dancing on the spot.",2],["Sad indie at 2 a.m., staring at nothing.",3],["Old classics and oldies my family approves of.",4],["Shuffle chaos: Hans Zimmer into a meme song.",5]]],
+["Alone time! You’re probably…",[["Learning a random skill nobody asked for.",0],["Cuddling a pet and scrolling nothing.",1],["Hosting a kitchen dance party with a hairbrush mic.",2],["Overthinking a conversation from 2019.",3],["Cleaning and reorganising everything.",4],["Lying on the floor like a movie protagonist.",5]]],
+["You’re gifting your best friend something. You choose…",[["A handwritten letter plus a playlist that gets him/her.",1],["A giant hamper of snacks. Instant party.",2],["One weirdly rare, custom-made thing nobody else would find.",3],["Surprise tickets somewhere. Pack your bag.",0],["That exact thing she/he mentioned once, months ago.",4],["A plant she/he will definitely forget to water, but it’s the thought.",5]]],
+["People around you generally feel…",[["Warm, like they walked into sunlight.",2],["Safe, like a soft blanket.",1],["A little nervous, in a respectful way.",0],["Curious. They can’t quite figure me out.",3],["Looked after, even when they didn’t ask.",4],["Entertained. Never, ever bored.",5]]]
+];
+
+// Floating background thread wisps
+(function spawnThreads(){
+  var wrap=document.getElementById("bgThreads");
+  var cols=["#d9ae52","#d9689a","#8a6fd1","#5e8fe0","#e8a317"];
+  for(var i=0;i<16;i++){
+    var d=document.createElement("span");
+    d.className="drift";
+    var w=2+i%3,h=26+(i*19)%58;
+    d.style.width=w+"px";
+    d.style.height=h+"px";
+    d.style.left=((i*13)%94)+"%";
+    d.style.background=cols[i%cols.length];
+    d.style.animationDuration=(12+(i%7)*3)+"s";
+    d.style.animationDelay=(-((i*3)%11))+"s";
+    wrap.appendChild(d);
+  }
+})();
+
+// Shower of woven petals & leaves of the matched bloom across the screen
+function showerBloom(colors){
+  var rain=document.getElementById("petalRain");
+  rain.innerHTML="";
+  var count=42;
+  for(var i=0;i<count;i++){
+    var el=document.createElement("div");
+    el.className="falling-leaf";
+    var c=colors[i%colors.length];
+    var isLeaf=i%4===0;
+    var fillCol=isLeaf?"#4da866":c;
+    var size=22+(i*7)%24;
+    el.style.left=((i*17+Math.random()*9)%96)+"%";
+    el.style.width=size+"px";
+    el.style.height=(size*1.35)+"px";
+    el.style.setProperty("--sway-x",((i%2===0?1:-1)*(28+(i*11)%55))+"px");
+    el.style.animationDuration=(3.4+(i%6)*0.55)+"s";
+    el.style.animationDelay=(i*0.07)+"s";
+    var shape=isLeaf
+      ?'<path d="M15 2C4 12 4 28 15 38C26 28 26 12 15 2Z" fill="'+fillCol+'44" stroke="'+fillCol+'" stroke-width="1.4" stroke-dasharray="4 2.5"/>'
+      :'<path d="M15 2C6 11 5 25 15 36C25 25 24 11 15 2Z" fill="'+fillCol+'4d" stroke="'+fillCol+'" stroke-width="1.4" stroke-dasharray="4 2.5"/>';
+    el.innerHTML='<svg viewBox="0 0 30 40" width="100%" height="100%">'+shape+'</svg>';
+    rain.appendChild(el);
+  }
+}
+
+var app=document.getElementById("app"),st;
+function esc(t){var d=document.createElement("div");d.textContent=t;return d.innerHTML}
+function petal(w,l){return"M100 100C"+(100-w)+" "+(100-l*.45)+","+(100-w*.8)+" "+(100-l*.85)+",100 "+(100-l)+"C"+(100+w*.8)+" "+(100-l*.85)+","+(100+w)+" "+(100-l*.45)+",100 100Z"}
+function layersOf(t){
+  var L=[],i,ct=null;
+  if(t[0]=="r"){L=[{n:t[1],w:t[2],l:t[3],c:t[4],o:0},{n:t[1],w:t[2],l:t[3]*.87,c:t[5],o:180/t[1]}];ct={r:t[6],c:t[7],d:t[8]}}
+  else if(t[0]=="o"){var n=t[1],m=t[2],W=[34,30,25,18,11],Ln=[56,46,36,26,16],N=[n,n,n,n-1,3],O=[0,36,0,45,20];for(i=0;i<5;i++)L.push({n:N[i],w:W[i]*m,l:Ln[i],c:t[3+i],o:O[i]})}
+  else if(t[0]=="f"){var s=t[1],K=[5,4,3],S=[1,.73,.4];for(i=0;i<3;i++)L.push({n:K[i],w:t[2],l:t[3]-i*8,c:t[4+i],from:-s*S[i],to:s*S[i]});if(t[7])ct={r:9,c:t[7]}}
+  return{L:L,ct:ct};
+}
+function threadStroke(c){return'fill="'+c+'44" stroke="'+c+'" stroke-width="1.35" stroke-dasharray="5 3" stroke-linecap="round"'}
+function flowerSVG(k,col,delayOffset){
+  var dOff=delayOffset||0;
+  var t=TPL[k],s='<svg viewBox="0 0 200 250" aria-hidden="true">',i,j;
+  for(i=0;i<14;i++)s+='<circle class="sp" cx="'+(18+(i*37)%164)+'" cy="'+(215-(i*49)%115)+'" r="'+(2+i%2.5)+'" fill="'+col+'" style="animation-delay:'+(1.5+dOff+i*.25)+'s"/>';
+  s+='<g class="fl" style="animation-delay:'+(2.2+dOff)+'s"><path class="thread-line" d="M100 242C94 202 108 152 100 100" fill="none" stroke="#4da866" stroke-width="2.6" stroke-dasharray="6 3" stroke-linecap="round" style="animation-delay:'+dOff+'s"/>';
+  s+='<path class="lf" d="M99 205C70 195 55 175 52 160C78 163 96 180 99 205Z" fill="#4e9a5b55" stroke="#5cc472" stroke-width="1.4" stroke-dasharray="4 2.5" style="transform-origin:99px 205px;animation-delay:'+(.45+dOff)+'s"/>';
+  s+='<path class="lf" d="M100 188C130 178 145 158 148 143C122 146 104 163 100 188Z" fill="#3c835055" stroke="#4ca863" stroke-width="1.4" stroke-dasharray="4 2.5" style="transform-origin:100px 188px;animation-delay:'+(.65+dOff)+'s"/>';
+  if(t[0]=="s"){
+    for(j=0;j<9;j++){var y=126-j*10,rx=8-j*.45;
+      [-1,1].forEach(function(d,q){var x=100+d*6,c=t[1+(j+q)%3];s+='<ellipse class="p" cx="'+x+'" cy="'+y+'" rx="'+rx+'" ry="'+rx*1.5+'" '+threadStroke(c)+' transform="rotate('+d*28+' '+x+' '+y+')" style="transform-origin:'+x+'px '+y+'px;animation-delay:'+(dOff+.85+j*.15+q*.06)+'s"/>'});}
+    s+='<ellipse class="p" cx="100" cy="34" rx="4.5" ry="7.5" '+threadStroke(t[2])+' style="transform-origin:100px 34px;animation-delay:'+(dOff+2.3)+'s"/>';
+  } else if(t[0]=="c"){
+    var pts=[[100,82]];for(i=0;i<6;i++)pts.push([100+22*Math.cos(i*1.047),82+22*Math.sin(i*1.047)]);for(i=0;i<12;i++)pts.push([100+42*Math.cos(i*.5236+.26),82+42*Math.sin(i*.5236+.26)]);
+    pts.reverse().forEach(function(p,q){var c=t[1+q%3];s+='<circle class="p" cx="'+p[0]+'" cy="'+p[1]+'" r="14" '+threadStroke(c)+' style="transform-origin:'+p[0]+'px '+p[1]+'px;animation-delay:'+(dOff+.8+q*.055)+'s"/>'});
+  } else {
+    var d=layersOf(t);
+    d.L.forEach(function(L,li){for(i=0;i<L.n;i++){var a=L.from!==undefined?L.from+i*(L.to-L.from)/(L.n-1):(L.o||0)+i*360/L.n;
+      s+='<g transform="rotate('+a+' 100 100)"><path class="p" d="'+petal(L.w,L.l)+'" '+threadStroke(L.c)+' style="animation-delay:'+(dOff+.8+li*.32+i*.03)+'s"/></g>'}});
+    if(d.ct){var dl=dOff+1.0+d.L.length*.32;
+      s+='<circle class="ct" cx="100" cy="100" r="'+d.ct.r+'" '+threadStroke(d.ct.c)+' style="animation-delay:'+dl+'s"/>';
+      if(d.ct.d)for(i=0;i<24;i++){var rr=d.ct.r*.85*Math.sqrt((i+1)/24),an=i*2.4;s+='<circle class="ct" cx="'+(100+rr*Math.cos(an))+'" cy="'+(100+rr*Math.sin(an))+'" r="1.6" fill="#d9ae52" style="animation-delay:'+(dl+.25)+'s"/>'}}
+  }
+  return s+'</g></svg>';
+}
+function card(label,k,opts){
+  opts=opts||{};
+  var f=FL[k];
+  var extraClass="pick"+(opts.duet?" duet-glow":"");
+  var sub=opts.justBecause?'<span class="just-because">just because</span>':'';
+  return'<div class="'+(opts.slot?"compare-slot":"")+'"><p class="tag">'+label+'</p><div class="'+extraClass+'" style="background:'+f[1]+'1f;border:1px dashed '+f[1]+'99">'+flowerSVG(k,f[1],opts.delayOffset||0)+'<h2>'+f[0]+'</h2><small><span class="sw" style="background:'+f[1]+'"></span>'+f[2]+'</small>'+sub+'</div></div>';
+}
+function start(){
+  document.getElementById("petalRain").innerHTML="";
+  st={name:"",i:0,s:[0,0,0,0,0,0],g:"white"};
+  app.innerHTML='<div class="card"><p class="q">Your name</p><input id="nm" placeholder="Your name" autocomplete="off"><button class="btn" id="go" disabled>BEGIN</button></div>';
+  var nm=document.getElementById("nm"),go=document.getElementById("go");
+  nm.oninput=function(){go.disabled=!nm.value.trim()};
+  nm.onkeydown=function(e){if(e.key==="Enter"&&nm.value.trim())go.click()};
+  go.onclick=function(){st.name=nm.value.trim();ask()};
+}
+function ask(){
+  var q=QS[st.i],pct=Math.round(st.i/QS.length*100);
+  app.innerHTML='<div class="card"><div class="bar"><i style="width:'+pct+'%"></i></div><p class="tag">Question '+(st.i+1)+' of '+QS.length+'</p><p class="q">'+q[0]+'</p>'+
+   q[1].map(function(o,k){return'<button class="opt" data-k="'+k+'" style="animation-delay:'+(.08+k*.05)+'s">✦ '+o[0]+'</button>'}).join("")+'</div>';
+  Array.prototype.forEach.call(app.querySelectorAll(".opt"),function(b){b.onclick=function(){
+    var k=+b.dataset.k,v=q[1][k][1];b.classList.add("on");
+    if(q[2]=="g")st.g=v;
+    else if(typeof v==="number")st.s[v]++;
+    st.i++;setTimeout(function(){st.i<QS.length?ask():think()},260);
+  }});
+}
+function think(){
+  app.innerHTML='<p class="think">Pulling the loose threads together…</p>';
+  setTimeout(show,2000);
+}
+function show(){
+  var best=0,j,arr=G[st.g];
+  for(j=1;j<6;j++)if(st.s[j]>st.s[best])best=j;
+  var key=arr[best%arr.length],f=FL[key],v=PEOPLE[st.name.trim().toLowerCase()],h='';
+  var showerCols=[f[1]];
+  if(v&&FL[v.flower])showerCols.push(FL[v.flower][1]);
+  showerBloom(showerCols);
+
+  h+='<div class="card"><p class="tag">'+esc(st.name)+', your bloom is…</p>'+card("Your bloom",key)+'<p style="margin-top:14px">'+f[3]+'</p></div>';
+  if(v&&FL[v.flower]){
+    var same=v.flower===key;
+    h+='<div class="card"><p class="tag">Your quiz bloom vs. Vaishnavi’s pick</p>'+
+     '<div class="vs-bridge"><span class="thread-dash"></span><span>✦ WOVEN DUET ✦</span><span class="thread-dash"></span></div>'+
+     '<div class="res">'+
+      card("You got from the quiz",key,{slot:true,duet:true,delayOffset:0})+
+      card("Vaishnavi picked for you",v.flower,{slot:true,duet:true,delayOffset:.25,justBecause:true})+
+     '</div>'+
+     '<p style="margin-top:16px">'+(same?"Exact match! Your quiz bloom and Vaishnavi’s pick are the same thread. 💛":"Two different blooms woven side by side—your quiz answer vs. Vaishnavi’s pick.")+'</p></div>';
+  }
+  h+='<button class="btn" id="again">WEAVE AGAIN</button>';
+  app.innerHTML=h;
+  document.getElementById("again").onclick=start;
+}
+start();
+</script>
+</body>
+</html>
